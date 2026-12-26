@@ -1,0 +1,2213 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Strategia Imperium — Real-time Multiplayer</title>
+  <style>
+:root {
+  --bg-dark: #0c0e14;
+  --bg-panel: #141820;
+  --bg-card: #1a1f2b;
+  --border: #2a3142;
+  --gold: #d4a017;
+  --gold-light: #f0c040;
+  --text: #e8e6e3;
+  --text-dim: #9a9a9a;
+  --accent: #3b82f6;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --radius: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg-dark);
+  color: var(--text);
+  overflow: hidden;
+  height: 100vh;
+  user-select: none;
+}
+
+h1, h2, h3, .title {
+  font-family: 'Cinzel', serif;
+}
+
+.screen {
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+.screen.active {
+  display: flex;
+}
+
+/* ========== LOBBY ========== */
+#lobby {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 30% 20%, #1a2332 0%, #0c0e14 70%);
+}
+
+.lobby-bg {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    radial-gradient(circle at 20% 80%, rgba(212,160,23,0.08) 0%, transparent 40%),
+    radial-gradient(circle at 80% 20%, rgba(59,130,246,0.06) 0%, transparent 40%);
+  pointer-events: none;
+}
+
+.lobby-content {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  max-width: 480px;
+  width: 90%;
+}
+
+.title {
+  font-size: 2.8rem;
+  font-weight: 700;
+  letter-spacing: 4px;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 0.3rem;
+  text-shadow: 0 0 40px rgba(212,160,23,0.3);
+}
+
+.subtitle {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+  margin-bottom: 2rem;
+}
+
+.lobby-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+.tab-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 0.6rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.tab-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.tab-content {
+  display: none;
+  flex-direction: column;
+  gap: 0.8rem;
+  text-align: left;
+}
+.tab-content.active {
+  display: flex;
+}
+
+label {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-top: 0.3rem;
+}
+
+input, select {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input:focus, select:focus {
+  border-color: var(--accent);
+}
+
+.btn {
+  padding: 0.75rem 1.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.95rem;
+}
+.btn:hover {
+  background: #242a38;
+  border-color: #3a4558;
+}
+.btn.primary {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-color: #1d4ed8;
+  color: white;
+  margin-top: 0.8rem;
+}
+.btn.primary:hover {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+}
+.btn.success {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  border-color: #15803d;
+  color: white;
+}
+.btn.danger {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  border-color: #b91c1c;
+  color: white;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.room-info {
+  margin-top: 1.5rem;
+  padding: 1.2rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.room-info.hidden { display: none; }
+.room-info strong {
+  font-size: 1.6rem;
+  letter-spacing: 4px;
+  color: var(--gold);
+}
+.hint {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-top: 0.6rem;
+}
+
+/* ========== GAME UI ========== */
+#game {
+  flex-direction: column;
+  background: #0a0c12;
+}
+
+#top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  background: linear-gradient(180deg, #12151e, #0e1118);
+  border-bottom: 1px solid var(--border);
+  height: 48px;
+  flex-shrink: 0;
+}
+
+.top-left, .top-right {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  font-size: 0.9rem;
+}
+.top-center {
+  font-family: 'Cinzel', serif;
+  font-weight: 600;
+  color: var(--gold);
+  font-size: 1.05rem;
+}
+
+.resource {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--bg-card);
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.resource .icon {
+  font-size: 0.95rem;
+}
+
+#main-area {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+#map-container {
+  flex: 1;
+  position: relative;
+  background: #0a0c12;
+  overflow: hidden;
+}
+
+#map-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+#map-canvas:active {
+  cursor: grabbing;
+}
+
+#map-controls {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#map-controls button {
+  width: 36px;
+  height: 36px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#map-controls button:hover {
+  background: #1e2433;
+}
+
+#tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(12,14,20,0.95);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  z-index: 20;
+  max-width: 220px;
+  box-shadow: var(--shadow);
+}
+#tooltip.hidden { display: none; }
+
+#side-panel {
+  width: 300px;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.panel-section {
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.panel-section h3 {
+  font-size: 0.85rem;
+  color: var(--gold);
+  margin-bottom: 0.6rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+#prov-info p, #army-list p, #build-list p {
+  font-size: 0.9rem;
+  margin-bottom: 0.35rem;
+}
+#prov-info .name {
+  font-family: 'Cinzel', serif;
+  font-size: 1.15rem;
+  color: var(--gold-light);
+  margin-bottom: 0.4rem;
+}
+
+#action-buttons, #build-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+#action-buttons .btn, #build-list .btn {
+  font-size: 0.85rem;
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+}
+
+#bottom-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 1rem;
+  background: linear-gradient(0deg, #12151e, #0e1118);
+  border-top: 1px solid var(--border);
+  height: 52px;
+  flex-shrink: 0;
+}
+
+#speed-control {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+.speed-btn {
+  width: 32px;
+  height: 28px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+.speed-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Modal */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.modal.hidden { display: none; }
+.modal-content {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  max-width: 560px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: var(--shadow);
+}
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.modal-close:hover { color: white; }
+
+/* Toast */
+#toast-container {
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.toast {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  padding: 0.7rem 1rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  box-shadow: var(--shadow);
+  animation: slideIn 0.3s ease;
+}
+.toast.success { border-left-color: var(--success); }
+.toast.danger { border-left-color: var(--danger); }
+.toast.warning { border-left-color: var(--warning); }
+
+@keyframes slideIn {
+  from { transform: translateX(40px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a3142;
+  border-radius: 3px;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  #side-panel {
+    width: 260px;
+  }
+  .title {
+    font-size: 2rem;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div id="lobby" class="screen active">
+    <div class="lobby-bg"></div>
+    <div class="lobby-content">
+      <h1 class="title">STRATEGIA IMPERIUM</h1>
+      <p class="subtitle">Real-time multiplayer • ~354 prowincji • Czas leci non-stop</p>
+      <div class="lobby-panel">
+        <div class="tab-buttons">
+          <button class="tab-btn active" data-tab="create">Stwórz grę</button>
+          <button class="tab-btn" data-tab="join">Dołącz</button>
+        </div>
+        <div id="tab-create" class="tab-content active">
+          <label>Twój nick</label>
+          <input type="text" id="player-name" placeholder="Imperator" maxlength="16" value="Imperator" />
+          <label>Cywilizacja (z Twojej mapy)</label>
+          <select id="civ-select"></select>
+          <label>Mapa</label>
+          <select id="map-size">
+            <option value="standard">Pełna mapa (~354 prowincji)</option>
+          </select>
+          <button id="btn-create" class="btn primary">Utwórz pokój</button>
+        </div>
+        <div id="tab-join" class="tab-content">
+          <label>Twój nick</label>
+          <input type="text" id="join-name" placeholder="Imperator" maxlength="16" />
+          <label>Kod pokoju</label>
+          <input type="text" id="room-code" placeholder="ABC123" maxlength="6" style="text-transform:uppercase; letter-spacing:3px; font-size:1.4rem;" />
+          <button id="btn-join" class="btn primary">Dołącz do gry</button>
+        </div>
+      </div>
+      <div id="room-info" class="room-info hidden">
+        <p>Kod pokoju: <strong id="display-code"></strong></p>
+        <p>Gracze: <span id="player-list"></span></p>
+        <button id="btn-start" class="btn success">▶ START GRY</button>
+        <p class="hint">Czas leci w czasie rzeczywistym. Udostępnij kod znajomym.</p>
+      </div>
+    </div>
+  </div>
+  <div id="game" class="screen">
+    <div id="top-bar">
+      <div class="top-left">
+        <span id="game-year">Rok 1</span>
+        <span id="game-season">Wiosna</span>
+        <span id="game-turn">Dzień 1</span>
+      </div>
+      <div class="top-center"><span id="player-civ-name">—</span></div>
+      <div class="top-right">
+        <div class="resource" title="Złoto"><span class="icon">⚜</span> <span id="res-gold">0</span></div>
+        <div class="resource" title="Żywność"><span class="icon">🌾</span> <span id="res-food">0</span></div>
+        <div class="resource" title="Drewno"><span class="icon">🪵</span> <span id="res-wood">0</span></div>
+        <div class="resource" title="Żelazo"><span class="icon">⛏</span> <span id="res-iron">0</span></div>
+        <div class="resource" title="Manpower"><span class="icon">⚔</span> <span id="res-manpower">0</span></div>
+      </div>
+    </div>
+    <div id="main-area">
+      <div id="map-container">
+        <canvas id="map-canvas"></canvas>
+        <div id="map-controls">
+          <button id="zoom-in">+</button>
+          <button id="zoom-out">−</button>
+          <button id="zoom-reset">⌂</button>
+        </div>
+        <div id="tooltip" class="hidden"></div>
+      </div>
+      <aside id="side-panel">
+        <div class="panel-section"><h3>Prowincja</h3><div id="prov-info"><p class="hint">Kliknij prowincję na mapie</p></div></div>
+        <div class="panel-section"><h3>Akcje</h3><div id="action-buttons"></div></div>
+        <div class="panel-section"><h3>Armia</h3><div id="army-list"></div></div>
+        <div class="panel-section"><h3>Budynki</h3><div id="build-list"></div></div>
+      </aside>
+    </div>
+    <div id="bottom-bar">
+      <button id="btn-end-turn" class="btn primary">⏸ Pauza</button>
+      <button id="btn-diplomacy" class="btn">Dyplomacja</button>
+      <button id="btn-generals" class="btn">Generałowie</button>
+      <button id="btn-tech" class="btn">Technologie</button>
+      <button id="btn-log" class="btn">Dziennik</button>
+      <div id="speed-control">
+        <span>Prędkość czasu:</span>
+        <button class="speed-btn" data-speed="0">⏸</button>
+        <button class="speed-btn active" data-speed="1">1×</button>
+        <button class="speed-btn" data-speed="2">2×</button>
+        <button class="speed-btn" data-speed="3">3×</button>
+      </div>
+    </div>
+  </div>
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <button class="modal-close">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <div id="toast-container"></div>
+  <script>
+// ========== CYWILIZACJE — nazwy z Twojej mapy ==========
+const CIVILIZATIONS = [
+  { id: 'rusprince', name: 'RusPrince', color: '#c0392b', colorDark: '#7b241c',
+    bonus: { manpower: 1.2, discipline: 1.1, gold: 1.05 },
+    description: 'Centralne mocarstwo. +20% manpower, +10% dyscypliny.' },
+  { id: 'meromayo', name: 'Meromayo', color: '#2980b9', colorDark: '#1a5276',
+    bonus: { gold: 1.2, trade: 1.15, navy: 1.1 },
+    description: 'Wschodnie imperium. +20% złota, +15% handlu.' },
+  { id: 'piotrek', name: 'Piotrek', color: '#27ae60', colorDark: '#196f3d',
+    bonus: { food: 1.2, population: 1.15, infantry: 1.1 },
+    description: 'Rolnicze serce. +20% żywności, +15% populacji.' },
+  { id: 'gavin', name: 'Gavin Nowin', color: '#8e44ad', colorDark: '#5b2c6f',
+    bonus: { iron: 1.2, fort: 1.15, construction: 0.9 },
+    description: 'Południowa potęga. +20% żelaza, silniejsze forty.' },
+  { id: 'julunik', name: 'Julunik', color: '#e67e22', colorDark: '#a04000',
+    bonus: { wood: 1.25, infantry: 1.15, raid: 1.2 },
+    description: 'Zachodni kolos. +25% drewna, +15% piechoty.' },
+  { id: 'elagavin', name: 'Ela Gavin', color: '#16a085', colorDark: '#0e6655',
+    bonus: { navy: 1.2, trade: 1.2, gold: 1.1 },
+    description: 'Południowy wschód. +20% floty i handlu.' },
+  { id: 'weeda', name: 'Weeda', color: '#f39c12', colorDark: '#b7950b',
+    bonus: { cavalry: 1.25, mobility: 1.15, food: 1.05 },
+    description: 'Stepowe ziemie. +25% kawalerii, mobilność.' },
+  { id: 'karolas', name: 'Karolas', color: '#3498db', colorDark: '#1f618d',
+    bonus: { research: 1.2, culture: 1.15, diplomacy: 1.1 },
+    description: 'Północny wasal-mocarstwo. +20% badań.' },
+  { id: 'nahida', name: 'Nahida', color: '#9b59b6', colorDark: '#6c3483',
+    bonus: { stability: 1.2, food: 1.15, gold: 1.05 },
+    description: 'Południowe królestwo. Stabilność i plony.' },
+  { id: 'vadim', name: 'Vadim', color: '#1abc9c', colorDark: '#0e6655',
+    bonus: { discipline: 1.15, archery: 1.2, manpower: 1.1 },
+    description: 'Centralny wasal. Dyscyplina i łucznictwo.' }
+];
+
+// Regiony z mapy (wasale + niezależne)
+// x,y,w,h w układzie 0–1600 × 0–1000
+const MAP_REGIONS = [
+  { id: 'ustasz', name: 'Ustasz', wasal: true, x: 180, y: 80, w: 220, h: 160, prov: 10 },
+  { id: 'larysz', name: 'Larysz', wasal: true, x: 40, y: 180, w: 100, h: 90, prov: 5 },
+  { id: 'kikut', name: 'Kikut', wasal: true, x: 40, y: 270, w: 90, h: 70, prov: 4 },
+  { id: 'preusso', name: 'Preusso', wasal: true, x: 140, y: 180, w: 150, h: 140, prov: 9 },
+  { id: 'puli', name: 'Puli', wasal: true, x: 130, y: 300, w: 100, h: 70, prov: 5 },
+  { id: 'eliasz', name: 'Eliasz', wasal: true, x: 320, y: 60, w: 220, h: 160, prov: 12 },
+  { id: 'karolas', name: 'Karolas', wasal: true, x: 280, y: 200, w: 240, h: 180, prov: 14, civ: 'karolas' },
+  { id: 'mama_karolasa', name: 'Mama karolasa', wasal: true, x: 480, y: 40, w: 160, h: 80, prov: 6 },
+  { id: 'deresz', name: 'Deresz', wasal: true, x: 520, y: 100, w: 120, h: 80, prov: 5 },
+  { id: 'alphazetus', name: 'Alphazetus', wasal: true, x: 620, y: 90, w: 90, h: 70, prov: 4 },
+  { id: 'ash', name: 'Ash', wasal: true, x: 700, y: 70, w: 70, h: 55, prov: 3 },
+  { id: 'wioctr', name: 'Wioctr', wasal: true, x: 760, y: 70, w: 80, h: 60, prov: 4 },
+  { id: 'sylwester', name: 'Sylwester', wasal: true, x: 680, y: 130, w: 90, h: 70, prov: 4 },
+  { id: 'ratajczak', name: 'Ratajczak', wasal: true, x: 760, y: 140, w: 90, h: 70, prov: 4 },
+  { id: 'wolincz', name: 'Wolincz', wasal: true, x: 840, y: 150, w: 60, h: 55, prov: 3 },
+  { id: 'mentzen', name: 'Mentzen', wasal: true, x: 800, y: 220, w: 80, h: 60, prov: 4 },
+  { id: 'hakerzy', name: 'Hakerzy', wasal: true, x: 720, y: 230, w: 90, h: 70, prov: 4 },
+  { id: 'rusprince', name: 'RusPrince', wasal: false, x: 480, y: 160, w: 280, h: 200, prov: 22, civ: 'rusprince' },
+  { id: 'meromayo', name: 'Meromayo', wasal: false, x: 920, y: 80, w: 280, h: 220, prov: 20, civ: 'meromayo' },
+  { id: 'moggis', name: 'Moggis', wasal: true, x: 1180, y: 60, w: 180, h: 140, prov: 10 },
+  { id: 'tymek', name: 'Tymek', wasal: true, x: 1280, y: 200, w: 120, h: 90, prov: 6 },
+  { id: 'duez', name: 'Duez', wasal: true, x: 1300, y: 280, w: 100, h: 70, prov: 4 },
+  { id: 'elagavin', name: 'Ela Gavin', wasal: true, x: 1000, y: 300, w: 280, h: 220, prov: 18, civ: 'elagavin' },
+  { id: 'julunik', name: 'Julunik', wasal: false, x: 40, y: 360, w: 200, h: 220, prov: 16, civ: 'julunik' },
+  { id: 'piotrek', name: 'Piotrek', wasal: false, x: 280, y: 380, w: 260, h: 200, prov: 18, civ: 'piotrek' },
+  { id: 'klisza', name: 'Klisza', wasal: true, x: 260, y: 400, w: 70, h: 55, prov: 3 },
+  { id: 'lenusia', name: 'Lenusia', wasal: true, x: 260, y: 450, w: 70, h: 50, prov: 3 },
+  { id: 'zjarany', name: 'Zjarany', wasal: true, x: 260, y: 500, w: 80, h: 55, prov: 3 },
+  { id: 'mizo', name: 'Mizo', wasal: true, x: 520, y: 360, w: 160, h: 120, prov: 8 },
+  { id: 'ariru', name: 'Ariru', wasal: true, x: 520, y: 480, w: 80, h: 70, prov: 4 },
+  { id: 'kreo', name: 'Kreo', wasal: true, x: 590, y: 470, w: 90, h: 80, prov: 4 },
+  { id: 'bulgaria', name: 'Bulgaria', wasal: true, x: 520, y: 540, w: 90, h: 70, prov: 4 },
+  { id: 'velesyn', name: 'Velesyn', wasal: true, x: 600, y: 540, w: 100, h: 80, prov: 5 },
+  { id: 'vadim', name: 'Vadim', wasal: true, x: 720, y: 420, w: 160, h: 140, prov: 10, civ: 'vadim' },
+  { id: 'hodziak', name: 'Hodziak', wasal: true, x: 280, y: 580, w: 120, h: 80, prov: 5 },
+  { id: 'gavin', name: 'Gavin Nowin', wasal: false, x: 280, y: 640, w: 260, h: 160, prov: 16, civ: 'gavin' },
+  { id: 'czopriko', name: 'Czopriko', wasal: true, x: 520, y: 620, w: 90, h: 70, prov: 4 },
+  { id: 'tosta', name: 'Tośta', wasal: true, x: 530, y: 680, w: 80, h: 60, prov: 3 },
+  { id: 'stara_tosta', name: 'Stara tośta', wasal: true, x: 530, y: 730, w: 100, h: 60, prov: 4 },
+  { id: 'nahida', name: 'Nahida', wasal: true, x: 300, y: 780, w: 200, h: 100, prov: 10, civ: 'nahida' },
+  { id: 'babcia_nahidy', name: 'Babcia nahidy', wasal: true, x: 500, y: 780, w: 120, h: 80, prov: 5 },
+  { id: 'cumell', name: 'Cumell', wasal: true, x: 160, y: 800, w: 70, h: 60, prov: 3 },
+  { id: 'adi', name: 'Adi', wasal: true, x: 100, y: 850, w: 80, h: 70, prov: 4 },
+  { id: 'wiktor', name: 'Wiktor', wasal: true, x: 180, y: 850, w: 80, h: 70, prov: 4 },
+  { id: 'makondo', name: 'Makondo', wasal: true, x: 200, y: 900, w: 80, h: 55, prov: 3 },
+  { id: 'czun', name: 'Czun', wasal: true, x: 270, y: 880, w: 70, h: 55, prov: 3 },
+  { id: 'deginuek', name: 'Deginuek', wasal: true, x: 330, y: 880, w: 90, h: 55, prov: 4 },
+  { id: 'niko', name: 'Niko', wasal: true, x: 420, y: 890, w: 100, h: 55, prov: 4 },
+  { id: 'weeda', name: 'Weeda', wasal: false, x: 720, y: 560, w: 260, h: 200, prov: 18, civ: 'weeda' },
+  { id: 'franckowiak', name: 'Franckowiak', wasal: true, x: 900, y: 780, w: 120, h: 90, prov: 6 }
+];
+
+const BUILDINGS = [
+  { id: 'farm', name: 'Farma', cost: { gold: 40, wood: 20 }, effect: { food: 8 }, time: 2, req: null },
+  { id: 'mine', name: 'Kopalnia', cost: { gold: 50, wood: 15 }, effect: { iron: 5, gold: 3 }, time: 3, req: null },
+  { id: 'lumber', name: 'Tartak', cost: { gold: 35, wood: 10 }, effect: { wood: 10 }, time: 2, req: null },
+  { id: 'market', name: 'Targ', cost: { gold: 60, wood: 25 }, effect: { gold: 12, trade: 5 }, time: 3, req: null },
+  { id: 'barracks', name: 'Koszary', cost: { gold: 80, iron: 20, wood: 30 }, effect: { manpower: 15, recruitment: 1 }, time: 4, req: null },
+  { id: 'stable', name: 'Stajnia', cost: { gold: 90, wood: 40, iron: 15 }, effect: { cavalry: 1 }, time: 4, req: 'barracks' },
+  { id: 'fort', name: 'Fort', cost: { gold: 120, iron: 40, wood: 50 }, effect: { defense: 25, garrison: 50 }, time: 5, req: null },
+  { id: 'temple', name: 'Świątynia', cost: { gold: 70, wood: 30 }, effect: { stability: 10, culture: 5 }, time: 3, req: null },
+  { id: 'academy', name: 'Akademia', cost: { gold: 100, wood: 40 }, effect: { research: 8 }, time: 5, req: 'temple' },
+  { id: 'port', name: 'Port', cost: { gold: 90, wood: 50 }, effect: { trade: 10, navy: 1 }, time: 4, req: null, coastal: true },
+  { id: 'workshop', name: 'Warsztat', cost: { gold: 75, iron: 25, wood: 20 }, effect: { construction: 0.15, iron: 3 }, time: 3, req: 'mine' },
+  { id: 'palace', name: 'Pałac', cost: { gold: 200, wood: 80, iron: 40 }, effect: { gold: 20, stability: 15, admin: 10 }, time: 8, req: 'temple' }
+];
+
+const UNITS = [
+  { id: 'militia', name: 'Milicja', cost: { gold: 15, manpower: 20 }, strength: 8, type: 'infantry', speed: 1 },
+  { id: 'legion', name: 'Legion', cost: { gold: 40, iron: 10, manpower: 40 }, strength: 22, type: 'infantry', speed: 1 },
+  { id: 'archer', name: 'Łucznicy', cost: { gold: 30, wood: 15, manpower: 25 }, strength: 16, type: 'ranged', speed: 1 },
+  { id: 'cavalry', name: 'Kawaleria', cost: { gold: 55, iron: 15, manpower: 30 }, strength: 28, type: 'cavalry', speed: 2 },
+  { id: 'heavy_cav', name: 'Ciężka kawaleria', cost: { gold: 80, iron: 30, manpower: 35 }, strength: 40, type: 'cavalry', speed: 1.5 },
+  { id: 'siege', name: 'Machiny oblężnicze', cost: { gold: 100, iron: 40, wood: 50, manpower: 20 }, strength: 15, type: 'siege', speed: 0.5 }
+];
+
+const TECHNOLOGIES = [
+  { id: 'agriculture', name: 'Rolnictwo', cost: 50, effect: { food: 1.1 }, desc: '+10% produkcji żywności' },
+  { id: 'mining', name: 'Górnictwo', cost: 60, effect: { iron: 1.15 }, desc: '+15% żelaza' },
+  { id: 'military', name: 'Sztuka wojenna', cost: 80, effect: { discipline: 1.1 }, desc: '+10% dyscypliny armii' },
+  { id: 'trade', name: 'Szlaki handlowe', cost: 70, effect: { gold: 1.12 }, desc: '+12% złota z handlu' },
+  { id: 'fortification', name: 'Fortyfikacje', cost: 90, effect: { defense: 1.2 }, desc: '+20% obrony fortów' },
+  { id: 'naval', name: 'Żegluga', cost: 75, effect: { navy: 1.2 }, desc: '+20% siły floty' },
+  { id: 'administration', name: 'Administracja', cost: 100, effect: { tax: 1.15 }, desc: '+15% podatków' },
+  { id: 'engineering', name: 'Inżynieria', cost: 110, effect: { construction: 0.85 }, desc: '-15% kosztu budowli' }
+];
+
+const GENERAL_TRAITS = [
+  { id: 'aggressive', name: 'Agresywny', effect: { attack: 1.15 } },
+  { id: 'defensive', name: 'Obrońca', effect: { defense: 1.2 } },
+  { id: 'logistic', name: 'Logistyk', effect: { supply: 1.25 } },
+  { id: 'charismatic', name: 'Charyzmatyczny', effect: { morale: 1.15 } },
+  { id: 'engineer', name: 'Inżynier', effect: { siege: 1.3 } },
+  { id: 'scout', name: 'Zwiadowca', effect: { speed: 1.2, vision: 1.3 } }
+];
+
+const GENERAL_NAMES = [
+  'Rus the Great', 'Meromayo Rex', 'Piotrek Conqueror', 'Gavin the Builder',
+  'Julunik Wolf', 'Ela the Trader', 'Weeda Rider', 'Karolas Sage',
+  'Nahida Priestess', 'Vadim Archer', 'Mentzen the Bold', 'Hakerzy Shadow',
+  'Sylwester Blade', 'Ratajczak Shield', 'Tymek Scout', 'Moggis Lord',
+  'Bulgaria Iron', 'Kreo Flame', 'Ariru Swift', 'Velesyn Storm'
+];
+
+const SEASONS = ['Wiosna', 'Lato', 'Jesień', 'Zima'];
+const SEASON_EFFECTS = {
+  'Wiosna': { food: 1.1, movement: 1.0 },
+  'Lato': { food: 1.2, movement: 1.1 },
+  'Jesień': { food: 1.0, movement: 0.95 },
+  'Zima': { food: 0.7, movement: 0.7, attrition: 1.3 }
+};
+
+  </script>
+  <script>
+// ========== GENERATOR MAPY Z TWOICH KRAJÓW ==========
+class MapGenerator {
+  constructor(provinceCount = 400) {
+    // provinceCount is target; we use MAP_REGIONS.prov sums
+    this.width = 1600;
+    this.height = 1000;
+    this.provinces = [];
+  }
+
+  generate() {
+    this.provinces = [];
+    let id = 0;
+
+    for (const region of MAP_REGIONS) {
+      const n = region.prov || 5;
+      // Grid subdivision inside region box
+      const cols = Math.ceil(Math.sqrt(n * (region.w / region.h)));
+      const rows = Math.ceil(n / cols);
+      const cellW = region.w / cols;
+      const cellH = region.h / rows;
+
+      let local = 0;
+      for (let r = 0; r < rows && local < n; r++) {
+        for (let c = 0; c < cols && local < n; c++) {
+          const jitterX = (Math.random() - 0.5) * cellW * 0.35;
+          const jitterY = (Math.random() - 0.5) * cellH * 0.35;
+          const cx = region.x + (c + 0.5) * cellW + jitterX;
+          const cy = region.y + (r + 0.5) * cellH + jitterY;
+
+          const points = this._createPolygon(cx, cy, cellW * 0.52, cellH * 0.52, 5 + Math.floor(Math.random() * 3));
+          const terrain = this._pickTerrain(cx, cy, region);
+          const name = n === 1
+            ? region.name
+            : (local === 0 ? region.name : region.name + ' ' + (local + 1));
+
+          this.provinces.push({
+            id,
+            name,
+            regionId: region.id,
+            regionName: region.name,
+            wasal: !!region.wasal,
+            civHint: region.civ || null,
+            x: cx,
+            y: cy,
+            points,
+            terrain,
+            owner: null, // free / colonizable until player takes it
+            population: 600 + Math.floor(Math.random() * 2000),
+            buildings: [],
+            army: [],
+            development: 1 + Math.floor(Math.random() * 3),
+            fortLevel: 0,
+            isCapital: false,
+            neighbors: []
+          });
+          id++;
+          local++;
+        }
+      }
+    }
+
+    this._computeNeighbors();
+    console.log('Wygenerowano prowincji:', this.provinces.length);
+    return this.provinces;
+  }
+
+  _createPolygon(cx, cy, rx, ry, sides) {
+    const pts = [];
+    const angleOffset = Math.random() * Math.PI;
+    for (let i = 0; i < sides; i++) {
+      const a = angleOffset + (i / sides) * Math.PI * 2;
+      const jitter = 0.72 + Math.random() * 0.45;
+      pts.push({
+        x: cx + Math.cos(a) * rx * jitter,
+        y: cy + Math.sin(a) * ry * jitter
+      });
+    }
+    return pts;
+  }
+
+  _pickTerrain(x, y, region) {
+    const nx = x / this.width;
+    const ny = y / this.height;
+    const v = Math.sin(nx * 7) * Math.cos(ny * 5) + Math.sin(nx * 3 + ny * 4);
+    if (region.id === 'weeda' || region.id === 'vadim') return Math.random() > 0.4 ? 'plains' : 'hill';
+    if (region.id === 'julunik' || region.id === 'ustasz') return Math.random() > 0.5 ? 'forest' : 'plains';
+    if (v > 0.55) return 'mountain';
+    if (v > 0.2) return 'hill';
+    if (v < -0.45) return 'forest';
+    if (ny > 0.82 || nx > 0.88) return 'coast';
+    return 'plains';
+  }
+
+  _computeNeighbors() {
+    // Distance-based — denser so more borders / easier attacks
+    const maxDist = 72;
+    for (let i = 0; i < this.provinces.length; i++) {
+      for (let j = i + 1; j < this.provinces.length; j++) {
+        const a = this.provinces[i];
+        const b = this.provinces[j];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist < maxDist) {
+          a.neighbors.push(b.id);
+          b.neighbors.push(a.id);
+        }
+      }
+    }
+    // Ensure minimum neighbors
+    for (const p of this.provinces) {
+      if (p.neighbors.length >= 2) continue;
+      const sorted = this.provinces
+        .filter(o => o.id !== p.id)
+        .map(o => ({ id: o.id, d: Math.hypot(o.x - p.x, o.y - p.y) }))
+        .sort((a, b) => a.d - b.d);
+      for (let k = 0; k < 3 && k < sorted.length; k++) {
+        if (!p.neighbors.includes(sorted[k].id)) {
+          p.neighbors.push(sorted[k].id);
+          this.provinces[sorted[k].id].neighbors.push(p.id);
+        }
+      }
+    }
+  }
+}
+
+// ========== RENDERER ==========
+class MapRenderer {
+  constructor(canvas, provinces) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.provinces = provinces;
+    this.scale = 0.5;
+    this.offsetX = 0;
+    this.offsetY = 0;
+    this.minScale = 0.2;
+    this.maxScale = 4.0;
+    this.selectedId = null;
+    this.hoveredId = null;
+    this.players = {};
+    this._resize();
+    window.addEventListener('resize', () => this._resize());
+  }
+
+  _resize() {
+    const parent = this.canvas.parentElement;
+    this.canvas.width = parent.clientWidth;
+    this.canvas.height = parent.clientHeight;
+    this.render();
+  }
+
+
+  fitToView(padding = 40) {
+    if (!this.provinces.length) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of this.provinces) {
+      for (const pt of p.points) {
+        if (pt.x < minX) minX = pt.x;
+        if (pt.y < minY) minY = pt.y;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.y > maxY) maxY = pt.y;
+      }
+    }
+    const worldW = Math.max(100, maxX - minX);
+    const worldH = Math.max(100, maxY - minY);
+    const viewW = this.canvas.width - padding * 2;
+    const viewH = this.canvas.height - padding * 2;
+    const scaleX = viewW / worldW;
+    const scaleY = viewH / worldH;
+    this.scale = Math.max(this.minScale, Math.min(1.2, Math.min(scaleX, scaleY)));
+    // Center the map content
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    this.offsetX = this.canvas.width / 2 - cx * this.scale;
+    this.offsetY = this.canvas.height / 2 - cy * this.scale;
+    this.render();
+  }
+
+  setPlayers(players) { this.players = players; }
+
+  worldToScreen(x, y) {
+    return { x: x * this.scale + this.offsetX, y: y * this.scale + this.offsetY };
+  }
+
+  screenToWorld(sx, sy) {
+    return { x: (sx - this.offsetX) / this.scale, y: (sy - this.offsetY) / this.scale };
+  }
+
+  zoom(delta, centerX, centerY) {
+    const old = this.scale;
+    this.scale = Math.max(this.minScale, Math.min(this.maxScale, this.scale * (1 + delta)));
+    const wx = (centerX - this.offsetX) / old;
+    const wy = (centerY - this.offsetY) / old;
+    this.offsetX = centerX - wx * this.scale;
+    this.offsetY = centerY - wy * this.scale;
+    this.render();
+  }
+
+  pan(dx, dy) {
+    this.offsetX += dx;
+    this.offsetY += dy;
+    this.render();
+  }
+
+  getProvinceAt(sx, sy) {
+    const w = this.screenToWorld(sx, sy);
+    let best = null, bestDist = Infinity;
+    for (const p of this.provinces) {
+      const d = Math.hypot(p.x - w.x, p.y - w.y);
+      if (d < 45 && d < bestDist) {
+        if (this._pointInPoly(w.x, w.y, p.points)) return p;
+        best = p;
+        bestDist = d;
+      }
+    }
+    return bestDist < 40 ? best : null;
+  }
+
+  _pointInPoly(x, y, points) {
+    let inside = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const xi = points[i].x, yi = points[i].y;
+      const xj = points[j].x, yj = points[j].y;
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+
+  render() {
+    const ctx = this.ctx;
+    const w = this.canvas.width, h = this.canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#0a0c12';
+    ctx.fillRect(0, 0, w, h);
+
+    for (const p of this.provinces) this._drawProvince(p);
+    for (const p of this.provinces) this._drawBorders(p);
+
+    // Region labels when zoomed out a bit
+    if (this.scale < 1.2) {
+      this._drawRegionLabels();
+    } else {
+      for (const p of this.provinces) this._drawLabel(p);
+    }
+
+    for (const p of this.provinces) {
+      if (p.army && p.army.length > 0) this._drawArmyIcon(p);
+    }
+  }
+
+  _drawRegionLabels() {
+    // Group by region, draw name at average position
+    const groups = {};
+    for (const p of this.provinces) {
+      if (!groups[p.regionId]) groups[p.regionId] = { name: p.regionName, xs: [], ys: [], owner: p.owner };
+      groups[p.regionId].xs.push(p.x);
+      groups[p.regionId].ys.push(p.y);
+    }
+    const ctx = this.ctx;
+    for (const g of Object.values(groups)) {
+      const cx = g.xs.reduce((a, b) => a + b, 0) / g.xs.length;
+      const cy = g.ys.reduce((a, b) => a + b, 0) / g.ys.length;
+      const s = this.worldToScreen(cx, cy);
+      ctx.font = `bold ${Math.max(10, 11 * this.scale)}px Cinzel, serif`;
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.textAlign = 'center';
+      ctx.fillText(g.name, s.x, s.y);
+    }
+  }
+
+  _drawProvince(p) {
+    const ctx = this.ctx;
+    const pts = p.points.map(pt => this.worldToScreen(pt.x, pt.y));
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+
+    let fill = '#1a2030';
+    if (p.owner !== null && this.players[p.owner]) {
+      fill = this.players[p.owner].color;
+    } else {
+      const terrainColors = {
+        plains: '#2a3a2a', forest: '#1e3324', hill: '#3a3520',
+        mountain: '#353540', coast: '#243848'
+      };
+      fill = terrainColors[p.terrain] || '#2a3040';
+    }
+    if (p.id === this.selectedId) fill = this._lighten(fill, 40);
+    else if (p.id === this.hoveredId) fill = this._lighten(fill, 22);
+
+    ctx.fillStyle = fill;
+    ctx.fill();
+
+    if (p.isCapital) {
+      const c = this.worldToScreen(p.x, p.y);
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 5 * this.scale, 0, Math.PI * 2);
+      ctx.fillStyle = '#f0c040';
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  _drawBorders(p) {
+    const ctx = this.ctx;
+    const pts = p.points.map(pt => this.worldToScreen(pt.x, pt.y));
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (p.id === this.selectedId) {
+      ctx.strokeStyle = '#f0c040';
+      ctx.lineWidth = 2.5;
+    } else if (p.owner !== null) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+      ctx.lineWidth = 1.1;
+    } else {
+      ctx.strokeStyle = 'rgba(180,200,220,0.35)';
+      ctx.lineWidth = 1.0;
+    }
+    ctx.stroke();
+  }
+
+  _drawLabel(p) {
+    const ctx = this.ctx;
+    const c = this.worldToScreen(p.x, p.y);
+    ctx.font = `${Math.max(8, 9 * this.scale)}px Inter`;
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.name, c.x, c.y + 3);
+  }
+
+  _drawArmyIcon(p) {
+    const ctx = this.ctx;
+    const c = this.worldToScreen(p.x, p.y - 16);
+    const size = Math.max(7, 9 * this.scale);
+    ctx.fillStyle = '#e74c3c';
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y - size);
+    ctx.lineTo(c.x + size * 0.7, c.y + size * 0.5);
+    ctx.lineTo(c.x - size * 0.7, c.y + size * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    const total = p.army.reduce((s, u) => s + (u.count || 1), 0);
+    if (total > 0 && this.scale > 0.55) {
+      ctx.font = `bold ${Math.max(8, 9 * this.scale)}px Inter`;
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.fillText(total, c.x, c.y + size + 10);
+    }
+  }
+
+  _lighten(hex, amount) {
+    if (!hex.startsWith('#')) return hex;
+    let r = parseInt(hex.slice(1, 3), 16);
+    let g = parseInt(hex.slice(3, 5), 16);
+    let b = parseInt(hex.slice(5, 7), 16);
+    return `rgb(${Math.min(255, r + amount)},${Math.min(255, g + amount)},${Math.min(255, b + amount)})`;
+  }
+}
+
+  </script>
+  <script>
+// ========== CORE GAME STATE ==========
+class Game {
+  constructor() {
+    this.provinces = [];
+    this.players = {};
+    this.localPlayerId = null;
+    this.year = 1;
+    this.seasonIdx = 0;
+    this.day = 1;           // 1-30 within season
+    this.speed = 1;         // 0=paused, 1=normal, 2=fast, 3=very fast
+    this.tickMs = 2000;     // base ms per day at speed 1
+    this._lastTick = 0;
+    this._raf = null;
+    this.selectedProvince = null;
+    this.log = [];
+    this.generals = {};
+    this.technologies = {}; // playerId -> set of tech ids
+    this.roomCode = null;
+    this.isHost = false;
+    this.started = false;
+  }
+
+  init(provinceCount = 320) {
+    const gen = new MapGenerator(provinceCount);
+    this.provinces = gen.generate();
+    this.log.push({ turn: 0, text: 'Świat został stworzony. Wolne ziemie czekają na kolonizację.' });
+  }
+
+  addPlayer(id, name, civId) {
+    const civ = CIVILIZATIONS.find(c => c.id === civId) || CIVILIZATIONS[0];
+    this.players[id] = {
+      id,
+      name,
+      civId: civ.id,
+      civName: civ.name,
+      color: civ.color,
+      colorDark: civ.colorDark,
+      bonus: { ...civ.bonus },
+      resources: {
+        gold: 200,
+        food: 150,
+        wood: 100,
+        iron: 50,
+        manpower: 80
+      },
+      capitalId: null,
+      researched: new Set(),
+      generals: []
+    };
+    this.technologies[id] = new Set();
+  }
+
+  assignStartingLand(playerId) {
+    const player = this.players[playerId];
+    const civId = player ? player.civId : null;
+
+    // Prefer provinces from the region matching this civilization
+    let free = this.provinces.filter(p => p.owner === null);
+    if (free.length === 0) return;
+
+    const matching = free.filter(p => p.civHint === civId || p.regionId === civId);
+    if (matching.length > 0) free = matching;
+
+    free.sort((a, b) => {
+      const score = (p) => {
+        let s = 0;
+        if (p.civHint === civId) s += 20;
+        if (p.terrain === 'plains') s += 3;
+        if (p.terrain === 'coast') s += 1;
+        s += p.neighbors.length * 0.5;
+        return s;
+      };
+      return score(b) - score(a);
+    });
+
+    const capital = free[0];
+    capital.owner = playerId;
+    capital.isCapital = true;
+    capital.population = 3500;
+    capital.development = 4;
+    capital.buildings = ['farm', 'barracks', 'market'];
+    capital.army = [{ unitId: 'legion', count: 3 }, { unitId: 'archer', count: 2 }];
+    
+    this.players[playerId].capitalId = capital.id;
+
+    // Give 3-5 neighboring provinces
+    const claimed = new Set([capital.id]);
+    const queue = [...capital.neighbors];
+    let given = 0;
+    const maxExtra = 3 + Math.floor(Math.random() * 3);
+
+    while (queue.length && given < maxExtra) {
+      const nid = queue.shift();
+      if (claimed.has(nid)) continue;
+      const np = this.provinces[nid];
+      if (np.owner !== null) continue;
+      np.owner = playerId;
+      np.population = 1200 + Math.floor(Math.random() * 1000);
+      np.buildings = ['farm'];
+      claimed.add(nid);
+      given++;
+      queue.push(...np.neighbors);
+    }
+
+    this.addLog(`${this.players[playerId].name} założył stolicę w ${capital.name}`);
+  }
+
+  getSeason() {
+    return SEASONS[this.seasonIdx];
+  }
+
+  startClock() {
+    if (this._raf) return;
+    this._lastTick = performance.now();
+    const loop = (now) => {
+      this._raf = requestAnimationFrame(loop);
+      if (!this.started || this.speed === 0) {
+        this._lastTick = now;
+        return;
+      }
+      const interval = this.tickMs / this.speed;
+      if (now - this._lastTick >= interval) {
+        this._lastTick = now;
+        this._advanceDay();
+      }
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+
+  stopClock() {
+    if (this._raf) {
+      cancelAnimationFrame(this._raf);
+      this._raf = null;
+    }
+  }
+
+  _advanceDay() {
+    this.day++;
+    // Production every day (scaled)
+    if (this.day % 3 === 0) {
+      for (const pid of Object.keys(this.players)) {
+        this._produce(pid);
+      }
+    }
+    // Season change every 30 days
+    if (this.day > 30) {
+      this.day = 1;
+      this.seasonIdx++;
+      if (this.seasonIdx >= 4) {
+        this.seasonIdx = 0;
+        this.year++;
+        this.addLog(`— Nowy rok ${this.year} —`);
+      } else {
+        this.addLog(`— ${this.getSeason()} ${this.year} —`);
+      }
+      if (this.getSeason() === 'Zima') this._winterAttrition();
+    }
+    // Notify UI
+    if (typeof window !== 'undefined' && window.ui && window.ui.updateTopBar) {
+      window.ui.updateTopBar();
+    }
+  }
+
+  // Keep for compatibility but not used as main flow
+  nextTurn() {
+    this._advanceDay();
+  }
+
+  _produce(playerId) {
+    const player = this.players[playerId];
+    if (!player) return;
+    const bonus = player.bonus || {};
+    const seasonMult = SEASON_EFFECTS[this.getSeason()] || {};
+
+    let gold = 0, food = 0, wood = 0, iron = 0, manpower = 0;
+
+    for (const p of this.provinces) {
+      if (p.owner !== playerId) continue;
+
+      // Base from population & development
+      const popFactor = p.population / 1000;
+      gold += 2 * p.development * popFactor;
+      food += 3 * p.development * popFactor * (seasonMult.food || 1);
+      manpower += 1.5 * popFactor;
+
+      // Terrain
+      if (p.terrain === 'forest') wood += 4;
+      if (p.terrain === 'mountain' || p.terrain === 'hill') iron += 2;
+      if (p.terrain === 'plains') food += 3;
+      if (p.terrain === 'coast') gold += 2;
+
+      // Buildings
+      for (const bid of p.buildings) {
+        const b = BUILDINGS.find(x => x.id === bid);
+        if (!b || !b.effect) continue;
+        if (b.effect.gold) gold += b.effect.gold;
+        if (b.effect.food) food += b.effect.food * (seasonMult.food || 1);
+        if (b.effect.wood) wood += b.effect.wood;
+        if (b.effect.iron) iron += b.effect.iron;
+        if (b.effect.manpower) manpower += b.effect.manpower;
+        if (b.effect.trade) gold += b.effect.trade;
+      }
+    }
+
+    // Civilization bonuses
+    if (bonus.gold) gold *= bonus.gold;
+    if (bonus.food) food *= bonus.food;
+    if (bonus.wood) wood *= bonus.wood;
+    if (bonus.manpower) manpower *= bonus.manpower;
+
+    // Tech bonuses
+    const techs = this.technologies[playerId] || new Set();
+    if (techs.has('agriculture')) food *= 1.1;
+    if (techs.has('mining')) iron *= 1.15;
+    if (techs.has('trade')) gold *= 1.12;
+    if (techs.has('administration')) gold *= 1.15;
+
+    // Scaled for real-time (runs every few days)
+    player.resources.gold += Math.max(1, Math.floor(gold * 0.35));
+    player.resources.food += Math.max(1, Math.floor(food * 0.35));
+    player.resources.wood += Math.max(0, Math.floor(wood * 0.35));
+    player.resources.iron += Math.max(0, Math.floor(iron * 0.35));
+    player.resources.manpower += Math.max(0, Math.floor(manpower * 0.35));
+
+    // Population growth
+    for (const p of this.provinces) {
+      if (p.owner === playerId && player.resources.food > 0) {
+        const growth = Math.floor(p.population * 0.008 * (seasonMult.food || 1));
+        p.population = Math.min(15000, p.population + growth);
+      }
+    }
+  }
+
+  _winterAttrition() {
+    for (const p of this.provinces) {
+      if (!p.army || p.army.length === 0) continue;
+      // Simple attrition if not in owned land
+      // (simplified – full version would check supply lines)
+    }
+  }
+
+  canColonize(provinceId, playerId) {
+    const p = this.provinces[provinceId];
+    if (!p || p.owner !== null) return false;
+    // Must border owned province
+    return p.neighbors.some(nid => this.provinces[nid].owner === playerId);
+  }
+
+  colonize(provinceId, playerId) {
+    if (!this.canColonize(provinceId, playerId)) return false;
+    const player = this.players[playerId];
+    const cost = { gold: 30, manpower: 15, food: 20 };
+    if (player.resources.gold < cost.gold || player.resources.manpower < cost.manpower || player.resources.food < cost.food) {
+      return false;
+    }
+    player.resources.gold -= cost.gold;
+    player.resources.manpower -= cost.manpower;
+    player.resources.food -= cost.food;
+
+    const p = this.provinces[provinceId];
+    p.owner = playerId;
+    p.population = 600;
+    p.buildings = [];
+    this.addLog(`${player.name} skolonizował ${p.name}`);
+    return true;
+  }
+
+  canBuild(provinceId, buildingId, playerId) {
+    const p = this.provinces[provinceId];
+    if (!p || p.owner !== playerId) return false;
+    if (p.buildings.includes(buildingId)) return false;
+    const b = BUILDINGS.find(x => x.id === buildingId);
+    if (!b) return false;
+    if (b.req && !p.buildings.includes(b.req)) return false;
+    if (b.coastal && p.terrain !== 'coast') return false;
+    const player = this.players[playerId];
+    for (const [res, amount] of Object.entries(b.cost)) {
+      if ((player.resources[res] || 0) < amount) return false;
+    }
+    return true;
+  }
+
+  build(provinceId, buildingId, playerId) {
+    if (!this.canBuild(provinceId, buildingId, playerId)) return false;
+    const b = BUILDINGS.find(x => x.id === buildingId);
+    const player = this.players[playerId];
+    for (const [res, amount] of Object.entries(b.cost)) {
+      player.resources[res] -= amount;
+    }
+    this.provinces[provinceId].buildings.push(buildingId);
+    if (buildingId === 'fort') this.provinces[provinceId].fortLevel = 1;
+    this.addLog(`${player.name} zbudował ${b.name} w ${this.provinces[provinceId].name}`);
+    return true;
+  }
+
+  canRecruit(provinceId, unitId, playerId) {
+    const p = this.provinces[provinceId];
+    if (!p || p.owner !== playerId) return false;
+    const u = UNITS.find(x => x.id === unitId);
+    if (!u) return false;
+    const player = this.players[playerId];
+    for (const [res, amount] of Object.entries(u.cost)) {
+      if ((player.resources[res] || 0) < amount) return false;
+    }
+    // Need barracks for advanced units
+    if (['legion', 'cavalry', 'heavy_cav', 'siege'].includes(unitId) && !p.buildings.includes('barracks')) {
+      return false;
+    }
+    if (['cavalry', 'heavy_cav'].includes(unitId) && !p.buildings.includes('stable')) {
+      return false;
+    }
+    return true;
+  }
+
+  recruit(provinceId, unitId, playerId) {
+    if (!this.canRecruit(provinceId, unitId, playerId)) return false;
+    const u = UNITS.find(x => x.id === unitId);
+    const player = this.players[playerId];
+    for (const [res, amount] of Object.entries(u.cost)) {
+      player.resources[res] -= amount;
+    }
+    const p = this.provinces[provinceId];
+    if (!p.army) p.army = [];
+    const existing = p.army.find(a => a.unitId === unitId);
+    if (existing) existing.count++;
+    else p.army.push({ unitId, count: 1 });
+    this.addLog(`${player.name} zrekrutował ${u.name} w ${p.name}`);
+    return true;
+  }
+
+  canAttack(fromId, toId, playerId) {
+    const from = this.provinces[fromId];
+    const to = this.provinces[toId];
+    if (!from || !to) return false;
+    if (from.owner !== playerId) return false;
+    if (!from.army || from.army.length === 0) return false;
+    if (!from.neighbors.includes(toId)) return false;
+    if (to.owner === playerId) return false; // no self-attack
+    return true;
+  }
+
+  attack(fromId, toId, playerId) {
+    if (!this.canAttack(fromId, toId, playerId)) return null;
+    const from = this.provinces[fromId];
+    const to = this.provinces[toId];
+    const attacker = this.players[playerId];
+
+    // Calculate strengths
+    let atkStr = 0;
+    for (const a of from.army) {
+      const u = UNITS.find(x => x.id === a.unitId);
+      atkStr += (u ? u.strength : 10) * a.count;
+    }
+    // Civ bonus
+    if (attacker.bonus.discipline) atkStr *= attacker.bonus.discipline;
+    if (attacker.bonus.infantry) atkStr *= 1 + (attacker.bonus.infantry - 1) * 0.5;
+
+    let defStr = 10 + to.development * 3 + to.fortLevel * 20;
+    defStr += to.population / 200;
+    if (to.army) {
+      for (const a of to.army) {
+        const u = UNITS.find(x => x.id === a.unitId);
+        defStr += (u ? u.strength : 10) * a.count;
+      }
+    }
+    if (to.owner && this.players[to.owner]?.bonus?.discipline) {
+      defStr *= this.players[to.owner].bonus.discipline;
+    }
+
+    // Random factor
+    atkStr *= 0.85 + Math.random() * 0.3;
+    defStr *= 0.85 + Math.random() * 0.3;
+
+    const result = {
+      success: atkStr > defStr,
+      atkStr: Math.floor(atkStr),
+      defStr: Math.floor(defStr),
+      losses: {}
+    };
+
+    if (result.success) {
+      // Attacker takes province, loses some troops
+      const lossRatio = Math.min(0.6, defStr / atkStr * 0.7);
+      from.army = from.army.map(a => ({
+        ...a,
+        count: Math.max(0, Math.floor(a.count * (1 - lossRatio)))
+      })).filter(a => a.count > 0);
+
+      // Move remaining army
+      to.army = [...from.army];
+      from.army = [];
+      to.owner = playerId;
+      to.fortLevel = 0;
+      // Destroy some buildings randomly
+      to.buildings = to.buildings.filter(() => Math.random() > 0.3);
+
+      const defenderName = to.owner && this.players[to.owner] ? this.players[to.owner].name : 'Wolne ziemie';
+      this.addLog(`${attacker.name} zdobył ${to.name}! (${result.atkStr} vs ${result.defStr})`);
+    } else {
+      // Attacker loses more
+      const lossRatio = Math.min(0.8, 0.4 + defStr / atkStr * 0.4);
+      from.army = from.army.map(a => ({
+        ...a,
+        count: Math.max(0, Math.floor(a.count * (1 - lossRatio)))
+      })).filter(a => a.count > 0);
+      this.addLog(`${attacker.name} odparty pod ${to.name} (${result.atkStr} vs ${result.defStr})`);
+    }
+    return result;
+  }
+
+  research(techId, playerId) {
+    const tech = TECHNOLOGIES.find(t => t.id === techId);
+    if (!tech) return false;
+    const player = this.players[playerId];
+    if (!player) return false;
+    if (this.technologies[playerId].has(techId)) return false;
+    if (player.resources.gold < tech.cost) return false;
+    player.resources.gold -= tech.cost;
+    this.technologies[playerId].add(techId);
+    this.addLog(`${player.name} zbadał technologię: ${tech.name}`);
+    return true;
+  }
+
+  hireGeneral(playerId) {
+    const player = this.players[playerId];
+    if (!player || player.resources.gold < 80) return null;
+    player.resources.gold -= 80;
+    const name = GENERAL_NAMES[Math.floor(Math.random() * GENERAL_NAMES.length)];
+    const trait = GENERAL_TRAITS[Math.floor(Math.random() * GENERAL_TRAITS.length)];
+    const g = {
+      id: 'g' + Date.now() + Math.random().toString(36).slice(2, 6),
+      name,
+      trait,
+      level: 1,
+      provinceId: player.capitalId
+    };
+    player.generals.push(g);
+    this.addLog(`${player.name} wynajął generała ${name} (${trait.name})`);
+    return g;
+  }
+
+  addLog(text) {
+    this.log.push({ year: this.year, season: this.getSeason(), day: this.day, text });
+    if (this.log.length > 120) this.log.shift();
+  }
+
+  getPlayerProvinces(playerId) {
+    return this.provinces.filter(p => p.owner === playerId);
+  }
+
+  serialize() {
+    // Minimal state for multiplayer sync (simplified)
+    return {
+      year: this.year,
+      seasonIdx: this.seasonIdx,
+      turn: this.turn,
+      provinces: this.provinces.map(p => ({
+        id: p.id,
+        owner: p.owner,
+        population: p.population,
+        buildings: p.buildings,
+        army: p.army,
+        fortLevel: p.fortLevel,
+        isCapital: p.isCapital
+      })),
+      players: Object.fromEntries(
+        Object.entries(this.players).map(([id, pl]) => [id, {
+          id: pl.id,
+          name: pl.name,
+          civId: pl.civId,
+          color: pl.color,
+          resources: pl.resources,
+          capitalId: pl.capitalId
+        }])
+      )
+    };
+  }
+}
+
+  </script>
+  <script>
+// ========== UI CONTROLLER ==========
+class UI {
+  constructor(game, renderer) {
+    this.game = game;
+    this.renderer = renderer;
+    this.dragging = false;
+    this.lastX = 0;
+    this.lastY = 0;
+  }
+
+  init() {
+    this._bindLobby();
+    this._bindMap();
+    this._bindButtons();
+    this._populateCivSelect();
+  }
+
+  _populateCivSelect() {
+    const sel = document.getElementById('civ-select');
+    sel.innerHTML = CIVILIZATIONS.map(c =>
+      `<option value="${c.id}">${c.name} — ${c.description.slice(0, 50)}...</option>`
+    ).join('');
+  }
+
+  _bindLobby() {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-create').addEventListener('click', () => {
+      const name = document.getElementById('player-name').value.trim() || 'Imperator';
+      const civId = document.getElementById('civ-select').value;
+      const size = document.getElementById('map-size').value;
+      const count = size === 'large' ? 480 : 320;
+      
+      window.mp.createRoom(name, civId, count);
+    });
+
+    document.getElementById('btn-join').addEventListener('click', () => {
+      const name = document.getElementById('join-name').value.trim() || 'Wędrowiec';
+      const code = document.getElementById('room-code').value.trim().toUpperCase();
+      if (!code) {
+        this.toast('Podaj kod pokoju', 'warning');
+        return;
+      }
+      window.mp.joinRoom(code, name);
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      window.mp.startGame();
+    });
+  }
+
+  _bindMap() {
+    const canvas = document.getElementById('map-canvas');
+
+    canvas.addEventListener('mousedown', (e) => {
+      this.dragging = true;
+      this.lastX = e.clientX;
+      this.lastY = e.clientY;
+    });
+
+    window.addEventListener('mouseup', () => { this.dragging = false; });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (this.dragging) {
+        const dx = e.clientX - this.lastX;
+        const dy = e.clientY - this.lastY;
+        this.renderer.pan(dx, dy);
+        this.lastX = e.clientX;
+        this.lastY = e.clientY;
+      } else {
+        const rect = canvas.getBoundingClientRect();
+        const p = this.renderer.getProvinceAt(e.clientX - rect.left, e.clientY - rect.top);
+        this.renderer.hoveredId = p ? p.id : null;
+        this.renderer.render();
+        this._showTooltip(e, p);
+      }
+    });
+
+    canvas.addEventListener('click', (e) => {
+      if (Math.abs(e.clientX - this.lastX) > 5 || Math.abs(e.clientY - this.lastY) > 5) return;
+      const rect = canvas.getBoundingClientRect();
+      const p = this.renderer.getProvinceAt(e.clientX - rect.left, e.clientY - rect.top);
+      if (p) {
+        this.game.selectedProvince = p.id;
+        this.renderer.selectedId = p.id;
+        this.renderer.render();
+        this.updateProvincePanel(p);
+      }
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const delta = e.deltaY > 0 ? -0.12 : 0.12;
+      this.renderer.zoom(delta, e.clientX - rect.left, e.clientY - rect.top);
+    }, { passive: false });
+
+    document.getElementById('zoom-in').addEventListener('click', () => {
+      this.renderer.zoom(0.2, canvas.width / 2, canvas.height / 2);
+    });
+    document.getElementById('zoom-out').addEventListener('click', () => {
+      this.renderer.zoom(-0.2, canvas.width / 2, canvas.height / 2);
+    });
+    document.getElementById('zoom-reset').addEventListener('click', () => {
+      this.renderer.fitToView(50);
+    });
+  }
+
+  _showTooltip(e, p) {
+    const tip = document.getElementById('tooltip');
+    if (!p) {
+      tip.classList.add('hidden');
+      return;
+    }
+    const owner = p.owner !== null && this.game.players[p.owner]
+      ? this.game.players[p.owner].name
+      : 'Wolna ziemia';
+    tip.innerHTML = `<strong>${p.name}</strong><br>${owner}<br>Pop: ${p.population} • ${p.terrain}`;
+    tip.style.left = (e.clientX + 14) + 'px';
+    tip.style.top = (e.clientY + 14) + 'px';
+    tip.classList.remove('hidden');
+  }
+
+  _bindButtons() {
+    // Real-time: no end-turn. Speed controls only.
+    const endBtn = document.getElementById('btn-end-turn');
+    if (endBtn) {
+      endBtn.textContent = '⏸ Pauza';
+      endBtn.addEventListener('click', () => {
+        if (this.game.speed === 0) {
+          this.game.speed = 1;
+          endBtn.textContent = '⏸ Pauza';
+          document.querySelectorAll('.speed-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.speed === '1');
+          });
+          this.toast('Czas leci', 'success');
+        } else {
+          this.game.speed = 0;
+          endBtn.textContent = '▶ Wznów';
+          document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+          const pauseBtn = document.querySelector('.speed-btn[data-speed="0"]');
+          if (pauseBtn) pauseBtn.classList.add('active');
+          this.toast('Pauza', 'warning');
+        }
+      });
+    }
+
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.game.speed = parseInt(btn.dataset.speed);
+        if (endBtn) endBtn.textContent = this.game.speed === 0 ? '▶ Wznów' : '⏸ Pauza';
+      });
+    });
+
+    document.getElementById('btn-diplomacy').addEventListener('click', () => this.showDiplomacy());
+    document.getElementById('btn-generals').addEventListener('click', () => this.showGenerals());
+    document.getElementById('btn-tech').addEventListener('click', () => this.showTech());
+    document.getElementById('btn-log').addEventListener('click', () => this.showLog());
+
+    document.querySelector('.modal-close').addEventListener('click', () => {
+      document.getElementById('modal').classList.add('hidden');
+    });
+  }
+
+  updateTopBar() {
+    document.getElementById('game-year').textContent = `Rok ${this.game.year}`;
+    document.getElementById('game-season').textContent = this.game.getSeason();
+    const dayEl = document.getElementById('game-turn');
+    if (dayEl) dayEl.textContent = `Dzień ${this.game.day || 1}`;
+
+    const pid = this.game.localPlayerId;
+    if (!pid || !this.game.players[pid]) return;
+    const pl = this.game.players[pid];
+    document.getElementById('player-civ-name').textContent = pl.civName + ' — ' + pl.name;
+    document.getElementById('res-gold').textContent = pl.resources.gold;
+    document.getElementById('res-food').textContent = pl.resources.food;
+    document.getElementById('res-wood').textContent = pl.resources.wood;
+    document.getElementById('res-iron').textContent = pl.resources.iron;
+    document.getElementById('res-manpower').textContent = pl.resources.manpower;
+  }
+
+  updateProvincePanel(p) {
+    const info = document.getElementById('prov-info');
+    const ownerName = p.owner !== null && this.game.players[p.owner]
+      ? this.game.players[p.owner].name
+      : 'Wolna ziemia (do kolonizacji)';
+    
+    info.innerHTML = `
+      <div class="name">${p.name}</div>
+      <p>Właściciel: <strong>${ownerName}</strong></p>
+      <p>Teren: ${p.terrain} • Rozwój: ${p.development}</p>
+      <p>Populacja: ${p.population}</p>
+      <p>Fort: poziom ${p.fortLevel}</p>
+      <p>Budynki: ${p.buildings.length ? p.buildings.map(b => BUILDINGS.find(x => x.id === b)?.name || b).join(', ') : 'brak'}</p>
+      <p>Sąsiedzi: ${p.neighbors.length}</p>
+    `;
+
+    this._updateActions(p);
+    this._updateArmy(p);
+    this._updateBuildings(p);
+  }
+
+  _updateActions(p) {
+    const box = document.getElementById('action-buttons');
+    box.innerHTML = '';
+    const pid = this.game.localPlayerId;
+
+    if (p.owner === null && this.game.canColonize(p.id, pid)) {
+      const btn = document.createElement('button');
+      btn.className = 'btn success';
+      btn.textContent = '🏛 Kolonizuj (30⚜ 15⚔ 20🌾)';
+      btn.onclick = () => {
+        if (this.game.colonize(p.id, pid)) {
+          this.updateTopBar();
+          this.renderer.render();
+          this.updateProvincePanel(this.game.provinces[p.id]);
+          this.toast('Prowincja skolonizowana!', 'success');
+        } else {
+          this.toast('Brak zasobów lub brak granicy', 'danger');
+        }
+      };
+      box.appendChild(btn);
+    }
+
+    if (p.owner === pid && p.army && p.army.length > 0) {
+      // Attack neighbors
+      for (const nid of p.neighbors) {
+        const np = this.game.provinces[nid];
+        if (np.owner !== pid) {
+          const btn = document.createElement('button');
+          btn.className = 'btn danger';
+          const targetName = np.owner ? (this.game.players[np.owner]?.name || '?') : 'Wolna';
+          btn.textContent = `⚔ Atakuj ${np.name} (${targetName})`;
+          btn.onclick = () => {
+            const res = this.game.attack(p.id, nid, pid);
+            if (res) {
+              this.updateTopBar();
+              this.renderer.render();
+              this.updateProvincePanel(this.game.provinces[this.game.selectedProvince]);
+              this.toast(res.success ? 'Zwycięstwo!' : 'Odparcie ataku', res.success ? 'success' : 'warning');
+            }
+          };
+          box.appendChild(btn);
+        }
+      }
+    }
+
+    if (box.children.length === 0) {
+      box.innerHTML = '<p class="hint">Brak dostępnych akcji</p>';
+    }
+  }
+
+  _updateArmy(p) {
+    const box = document.getElementById('army-list');
+    if (!p.army || p.army.length === 0) {
+      box.innerHTML = '<p class="hint">Brak wojsk</p>';
+    } else {
+      box.innerHTML = p.army.map(a => {
+        const u = UNITS.find(x => x.id === a.unitId);
+        return `<p>${u ? u.name : a.unitId} × ${a.count}</p>`;
+      }).join('');
+    }
+
+    // Recruit buttons if owned
+    if (p.owner === this.game.localPlayerId) {
+      const recruitBox = document.createElement('div');
+      recruitBox.style.marginTop = '0.6rem';
+      for (const u of UNITS) {
+        if (!this.game.canRecruit(p.id, u.id, this.game.localPlayerId)) continue;
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.style.fontSize = '0.8rem';
+        btn.style.marginBottom = '0.3rem';
+        btn.style.width = '100%';
+        const costStr = Object.entries(u.cost).map(([k, v]) => `${v}${k[0]}`).join(' ');
+        btn.textContent = `+ ${u.name} (${costStr})`;
+        btn.onclick = () => {
+          if (this.game.recruit(p.id, u.id, this.game.localPlayerId)) {
+            this.updateTopBar();
+            this.renderer.render();
+            this.updateProvincePanel(this.game.provinces[p.id]);
+            this.toast(`Zrekrutowano: ${u.name}`, 'success');
+          }
+        };
+        recruitBox.appendChild(btn);
+      }
+      box.appendChild(recruitBox);
+    }
+  }
+
+  _updateBuildings(p) {
+    const box = document.getElementById('build-list');
+    box.innerHTML = '';
+    if (p.owner !== this.game.localPlayerId) {
+      box.innerHTML = '<p class="hint">Tylko własne prowincje</p>';
+      return;
+    }
+    for (const b of BUILDINGS) {
+      if (p.buildings.includes(b.id)) continue;
+      if (!this.game.canBuild(p.id, b.id, this.game.localPlayerId)) {
+        // still show disabled-ish
+        continue;
+      }
+      const btn = document.createElement('button');
+      btn.className = 'btn';
+      const costStr = Object.entries(b.cost).map(([k, v]) => `${v}${k[0]}`).join(' ');
+      btn.textContent = `${b.name} (${costStr})`;
+      btn.onclick = () => {
+        if (this.game.build(p.id, b.id, this.game.localPlayerId)) {
+          this.updateTopBar();
+          this.updateProvincePanel(this.game.provinces[p.id]);
+          this.toast(`Zbudowano: ${b.name}`, 'success');
+        }
+      };
+      box.appendChild(btn);
+    }
+    if (box.children.length === 0) {
+      box.innerHTML = '<p class="hint">Brak możliwych budowli</p>';
+    }
+  }
+
+  showDiplomacy() {
+    const body = document.getElementById('modal-body');
+    let html = '<h2>Dyplomacja</h2><p class="hint">Relacje z innymi graczami</p><ul>';
+    for (const [id, pl] of Object.entries(this.game.players)) {
+      if (id === this.game.localPlayerId) continue;
+      const provCount = this.game.getPlayerProvinces(id).length;
+      html += `<li style="margin:0.5rem 0"><strong style="color:${pl.color}">${pl.name}</strong> (${pl.civName}) — ${provCount} prowincji</li>`;
+    }
+    html += '</ul><p class="hint">Pełna dyplomacja (sojusze, wojny, handel) w kolejnych wersjach.</p>';
+    body.innerHTML = html;
+    document.getElementById('modal').classList.remove('hidden');
+  }
+
+  showGenerals() {
+    const body = document.getElementById('modal-body');
+    const pl = this.game.players[this.game.localPlayerId];
+    let html = '<h2>Generałowie</h2>';
+    if (!pl.generals || pl.generals.length === 0) {
+      html += '<p>Brak generałów.</p>';
+    } else {
+      html += '<ul>';
+      for (const g of pl.generals) {
+        html += `<li><strong>${g.name}</strong> — ${g.trait.name} (poz. ${g.level})</li>`;
+      }
+      html += '</ul>';
+    }
+    html += `<button class="btn primary" id="hire-general" style="margin-top:1rem">Wynajmij generała (80⚜)</button>`;
+    body.innerHTML = html;
+    document.getElementById('hire-general')?.addEventListener('click', () => {
+      const g = this.game.hireGeneral(this.game.localPlayerId);
+      if (g) {
+        this.updateTopBar();
+        this.showGenerals();
+        this.toast(`Wynajęto: ${g.name}`, 'success');
+      } else {
+        this.toast('Za mało złota', 'danger');
+      }
+    });
+    document.getElementById('modal').classList.remove('hidden');
+  }
+
+  showTech() {
+    const body = document.getElementById('modal-body');
+    const researched = this.game.technologies[this.game.localPlayerId] || new Set();
+    let html = '<h2>Technologie</h2>';
+    for (const t of TECHNOLOGIES) {
+      const done = researched.has(t.id);
+      html += `<div style="margin:0.6rem 0; padding:0.5rem; background:var(--bg-card); border-radius:6px;">
+        <strong>${t.name}</strong> ${done ? '✓' : `(${t.cost}⚜)`}<br>
+        <span class="hint">${t.desc}</span>
+        ${!done ? `<br><button class="btn" data-tech="${t.id}" style="margin-top:0.3rem">Badaj</button>` : ''}
+      </div>`;
+    }
+    body.innerHTML = html;
+    body.querySelectorAll('[data-tech]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (this.game.research(btn.dataset.tech, this.game.localPlayerId)) {
+          this.updateTopBar();
+          this.showTech();
+          this.toast('Technologia zbadana!', 'success');
+        } else {
+          this.toast('Za mało złota lub już zbadane', 'danger');
+        }
+      });
+    });
+    document.getElementById('modal').classList.remove('hidden');
+  }
+
+  showLog() {
+    const body = document.getElementById('modal-body');
+    let html = '<h2>Dziennik zdarzeń</h2><div style="max-height:400px; overflow-y:auto;">';
+    for (const entry of this.game.log.slice().reverse()) {
+      const tag = entry.year != null ? `R${entry.year} ${entry.season || ''} d${entry.day || ''}` : '';
+      html += `<p style="margin:0.3rem 0; font-size:0.9rem;"><span style="color:var(--text-dim)">${tag}</span> ${entry.text}</p>`;
+    }
+    html += '</div>';
+    body.innerHTML = html;
+    document.getElementById('modal').classList.remove('hidden');
+  }
+
+  showGame() {
+    document.getElementById('lobby').classList.remove('active');
+    document.getElementById('game').classList.add('active');
+    this.renderer.setPlayers(this.game.players);
+    this.renderer.render();
+    this.updateTopBar();
+  }
+
+  showRoomInfo(code, players) {
+    document.getElementById('room-info').classList.remove('hidden');
+    document.getElementById('display-code').textContent = code;
+    document.getElementById('player-list').textContent = players.map(p => p.name).join(', ');
+  }
+
+  toast(msg, type = '') {
+    const container = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+}
+
+  </script>
+  <script>
+// ========== MULTIPLAYER (localStorage + room codes) ==========
+// Pure client-side room system. Works great for:
+// - Hotseat / same device
+// - Multiple tabs on same machine
+// - Foundation ready to plug real WebSocket / Firebase later
+// Room codes are 6-char alphanumeric.
+
+class Multiplayer {
+  constructor(game, ui) {
+    this.game = game;
+    this.ui = ui;
+    this.roomCode = null;
+    this.isHost = false;
+    this.localId = null;
+    this.pollTimer = null;
+  }
+
+  _generateCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  _storageKey(code) {
+    return 'strategia_room_' + code;
+  }
+
+  _saveRoom(data) {
+    try {
+      localStorage.setItem(this._storageKey(this.roomCode), JSON.stringify(data));
+    } catch (e) {
+      console.warn('localStorage full or blocked', e);
+    }
+  }
+
+  _loadRoom() {
+    try {
+      const raw = localStorage.getItem(this._storageKey(this.roomCode));
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  createRoom(playerName, civId, provinceCount = 320) {
+    this.roomCode = this._generateCode();
+    this.isHost = true;
+    this.localId = 'p1';
+
+    this.game.init(provinceCount);
+    this.game.roomCode = this.roomCode;
+    this.game.isHost = true;
+    this.game.localPlayerId = this.localId;
+    this.game.addPlayer(this.localId, playerName, civId);
+
+    const roomData = {
+      code: this.roomCode,
+      hostId: this.localId,
+      provinceCount,
+      players: [{ id: this.localId, name: playerName, civId }],
+      started: false,
+      created: Date.now()
+    };
+    this._saveRoom(roomData);
+
+    this.ui.showRoomInfo(this.roomCode, roomData.players);
+    this.ui.toast(`Pokój utworzony: ${this.roomCode}`, 'success');
+
+    // Poll for new joiners
+    this.pollTimer = setInterval(() => this._pollLobby(), 1500);
+  }
+
+  joinRoom(code, playerName) {
+    this.roomCode = code.toUpperCase();
+    const room = this._loadRoom();
+    if (!room) {
+      this.ui.toast('Nie znaleziono pokoju o tym kodzie (na tym urządzeniu)', 'danger');
+      return;
+    }
+    if (room.started) {
+      this.ui.toast('Gra już wystartowała', 'warning');
+      return;
+    }
+    if (room.players.length >= 8) {
+      this.ui.toast('Pokój pełny', 'warning');
+      return;
+    }
+
+    this.isHost = false;
+    this.localId = 'p' + (room.players.length + 1);
+
+    // Pick a free civ
+    const usedCivs = new Set(room.players.map(p => p.civId));
+    let civId = CIVILIZATIONS.find(c => !usedCivs.has(c.id))?.id || CIVILIZATIONS[0].id;
+
+    room.players.push({ id: this.localId, name: playerName, civId });
+    this._saveRoom(room);
+
+    this.game.localPlayerId = this.localId;
+    this.ui.showRoomInfo(this.roomCode, room.players);
+    this.ui.toast(`Dołączono do ${this.roomCode}`, 'success');
+
+    this.pollTimer = setInterval(() => this._pollLobby(), 1500);
+  }
+
+  _pollLobby() {
+    const room = this._loadRoom();
+    if (!room) return;
+    this.ui.showRoomInfo(this.roomCode, room.players);
+
+    if (room.started && !this.game.started) {
+      this._startFromRoom(room);
+    }
+  }
+
+  startGame() {
+    if (!this.isHost) {
+      this.ui.toast('Tylko host może wystartować', 'warning');
+      return;
+    }
+    const room = this._loadRoom();
+    if (!room || room.players.length < 1) return;
+
+    room.started = true;
+    this._saveRoom(room);
+    this._startFromRoom(room);
+  }
+
+  _startFromRoom(room) {
+    clearInterval(this.pollTimer);
+
+    // Rebuild game state
+    this.game.init(room.provinceCount || 320);
+    this.game.roomCode = this.roomCode;
+    this.game.started = true;
+    this.game.localPlayerId = this.localId;
+
+    for (const p of room.players) {
+      this.game.addPlayer(p.id, p.name, p.civId);
+      this.game.assignStartingLand(p.id);
+    }
+
+    this.game.addLog(`Gra rozpoczęta! Kod pokoju: ${this.roomCode}`);
+    this.ui.showGame();
+    this.game.startClock();
+    this.ui.toast('Gra wystartowała — czas leci!', 'success');
+  }
+}
+
+  </script>
+  <script>
+// ========== ENTRY POINT ==========
+document.addEventListener('DOMContentLoaded', () => {
+  const game = new Game();
+  // Renderer will be created after map exists
+  let renderer = null;
+  let ui = null;
+
+  // Temporary empty renderer for lobby phase
+  const canvas = document.getElementById('map-canvas');
+  
+  // Multiplayer needs ui reference – we create a thin wrapper first
+  const mp = new Multiplayer(game, {
+    showRoomInfo: (...args) => ui && ui.showRoomInfo(...args),
+    toast: (...args) => ui && ui.toast(...args),
+    showGame: () => {
+      // Create real renderer now that provinces exist
+      renderer = new MapRenderer(canvas, game.provinces);
+      ui.renderer = renderer;
+      ui.showGame();
+      // Wait one frame so canvas has real size after layout, then fit map
+      requestAnimationFrame(() => {
+        renderer._resize();
+        renderer.fitToView(50);
+        const pl = game.players[game.localPlayerId];
+        if (pl && pl.capitalId !== null) {
+          game.selectedProvince = pl.capitalId;
+          renderer.selectedId = pl.capitalId;
+          ui.updateProvincePanel(game.provinces[pl.capitalId]);
+          renderer.render();
+        }
+      });
+    }
+  });
+
+  window.mp = mp;
+  window.game = game;
+  window.ui = null;
+
+  // Create UI (renderer set later)
+  ui = new UI(game, null);
+  window.ui = ui;
+  ui.init();
+
+  // Small quality-of-life: prefill join name
+  const nameInput = document.getElementById('player-name');
+  if (nameInput && !nameInput.value) nameInput.value = 'Imperator';
+});
+
+  </script>
+</body>
+</html>
